@@ -25,7 +25,7 @@ func New(data *store.Store[string, string]) *Server {
 }
 
 func (s *Server) Stats() (uint64, int) {
-	return s.requestCount.Load(), len(s.data.Snapshot())
+	return s.requestCount.Load(), s.data.Len()
 }
 
 func (s *Server) Handler() http.Handler {
@@ -123,7 +123,7 @@ func (s *Server) deleteData(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getStats(w http.ResponseWriter, r *http.Request) {
 	response := model.StatsResponse{
 		Requests:      s.requestCount.Load(),
-		Keys:          len(s.data.Snapshot()),
+		Keys:          s.data.Len(),
 		UptimeSeconds: int64(time.Since(s.startTime).Seconds()),
 	}
 
@@ -158,7 +158,8 @@ func (w *jsonFallbackWriter) WriteHeader(status int) {
 
 	w.wroteHeader = true
 
-	if status == http.StatusNotFound || status == http.StatusMethodNotAllowed {
+	if (status == http.StatusNotFound || status == http.StatusMethodNotAllowed) &&
+		w.Header().Get("Content-Type") != "application/json" {
 		w.suppressBody = true
 		w.Header().Set("Content-Type", "application/json")
 

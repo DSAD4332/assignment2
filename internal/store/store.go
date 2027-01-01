@@ -51,3 +51,11 @@ func (s *Store[K, V]) Snapshot() map[K]V {
 
 	return snapshot
 }
+
+// Len returns the number of entries in the store.
+func (s *Store[K, V]) Len() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return len(s.data)
+}

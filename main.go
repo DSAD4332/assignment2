@@ -17,9 +17,7 @@ import (
 
 func main() {
 	data := store.NewStore[string, string]()
-
 	api := server.New(data)
-	handler := api.Handler()
 
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
@@ -28,32 +26,28 @@ func main() {
 	)
 	defer cancel()
 
-	workerDone := worker.Start(ctx, api.Stats)
+	done := worker.Start(ctx, api.Stats)
 
 	httpServer := &http.Server{
 		Addr:    ":8080",
-		Handler: handler,
+		Handler: api.Handler(),
 	}
 
 	serverErr := make(chan error, 1)
 
 	go func() {
 		log.Println("Server starting on http://localhost:8080")
-
 		err := httpServer.ListenAndServe()
-
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 			return
 		}
-
 		serverErr <- nil
 	}()
 
 	select {
 	case <-ctx.Done():
 		log.Println("Shutdown signal received")
-
 	case err := <-serverErr:
 		if err != nil {
 			log.Printf("Server error: %v", err)
@@ -69,14 +63,12 @@ func main() {
 
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("Graceful shutdown failed: %v", err)
-
 		if closeErr := httpServer.Close(); closeErr != nil {
 			log.Printf("Server close error: %v", closeErr)
 		}
 	}
 
 	cancel()
-	<-workerDone
-
+	<-done
 	log.Println("Application stopped")
 }
