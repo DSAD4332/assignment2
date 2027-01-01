@@ -24,6 +24,10 @@ func New(data *store.Store[string, string]) *Server {
 	}
 }
 
+func (s *Server) Stats() (uint64, int) {
+	return s.requestCount.Load(), len(s.data.Snapshot())
+}
+
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
